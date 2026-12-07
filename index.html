@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NaviFish</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="game-container"></div>
+
+    <!-- Swimming & Damage Vignettes -->
+    <div id="swim-overlay" class="hidden"></div>
+    <div id="damage-overlay" class="hidden"></div>
+
+    <!-- Clean Minimalist Top HUD -->
+    <div id="top-hud">
+      <div class="hud-left-cluster">
+        <!-- 10 HP Player Health Bar -->
+        <div class="hp-pill" id="hud-hp-pill">
+          <span class="hp-icon">❤️</span>
+          <div class="hp-bar-bg">
+            <div id="hud-hp-fill"></div>
+          </div>
+          <span id="hud-hp-text">10/10</span>
+        </div>
+
+        <div class="money-pill">
+          <span>⚓</span>
+          <span id="hud-money">0 €</span>
+        </div>
+
+        <div class="hold-pill">
+          <span>🧊</span>
+          <strong id="hud-hold-count">0/10</strong>
+        </div>
+
+        <div class="crew-pill hidden" id="hud-crew-pill">
+          <span>👷</span>
+          <strong id="hud-crew-count">0</strong>
+        </div>
+      </div>
+
+      <div class="compass-bar">
+        <div class="compass-track" id="compass-track">
+          <div class="compass-strip" id="compass-strip"></div>
+        </div>
+        <div class="compass-needle">▼</div>
+        <div class="compass-sub" id="compass-sub">000° N • Port 120m</div>
+      </div>
+
+      <div class="hud-right-cluster">
+        <button id="btn-open-map" class="menu-trigger-btn map-btn">🗺️ <kbd>M</kbd></button>
+        <button id="btn-open-quest" class="menu-trigger-btn quest-btn">
+          🏆 <span id="hud-quest-badge">1/8</span>
+        </button>
+        <button id="btn-toggle-lang" class="menu-trigger-btn lang-btn">🌐 EN</button>
+        <button id="btn-open-menu" class="menu-trigger-btn">☰ <kbd id="lbl-esc-key">Échap</kbd></button>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div id="center-reticle" class="hidden">
+      <div class="reticle-dot"></div>
+      <div id="hitmarker" class="hidden">✕</div>
+    </div>
+
+    <!-- Minimal Contextual Prompt -->
+    <div id="interaction-prompt" class="hidden">
+      <kbd id="interaction-key">E</kbd>
+      <span id="interaction-text">Action</span>
+    </div>
+
+    <!-- Compact Toast Stack -->
+    <div id="toast-container"></div>
+
+    <!-- Catch Celebration Card -->
+    <div id="catch-card" class="hidden">
+      <div class="catch-header" id="lbl-catch-header">PRISE !</div>
+      <div class="catch-species" id="catch-species">Dorade Royale</div>
+      <div class="catch-rarity" id="catch-rarity">Peu commun</div>
+      <div class="catch-stats">
+        <div><span id="lbl-catch-weight">Poids</span><strong id="catch-weight">2.1 kg</strong></div>
+        <div><span id="lbl-catch-value">Valeur</span><strong id="catch-value">58 €</strong></div>
+      </div>
+    </div>
+
+    <!-- Compact Carabine Ammo Pill -->
+    <div id="rifle-hud" class="hidden">
+      <div class="rifle-row">
+        <span>🔫</span>
+        <span id="rifle-status-text">1 / ∞</span>
+      </div>
+      <div class="rifle-reload-track hidden" id="rifle-reload-track">
+        <div id="rifle-reload-fill"></div>
+      </div>
+    </div>
+
+    <!-- Clean Fishing Minigame HUD -->
+    <div id="fishing-hud" class="hidden">
+      <div id="cast-power-box" class="hidden">
+        <div class="cast-label" id="lbl-cast-power">Lancer</div>
+        <div class="cast-bar-bg"><div id="cast-bar-fill"></div></div>
+      </div>
+
+      <div id="bite-alert-box" class="hidden">
+        <div id="bite-status-text">🌊 Attente...</div>
+      </div>
+
+      <div id="reel-combat-box" class="hidden">
+        <div class="reel-top-row">
+          <span id="reel-fish-state">🐟 Moulinez</span>
+          <span id="reel-dir-cue" class="inline-cue"></span>
+          <span id="reel-distance">18.0 m</span>
+        </div>
+        <div class="tension-track">
+          <div class="tension-sweetspot"></div>
+          <div id="tension-fill"></div>
+        </div>
+        <div class="stamina-row">
+          <span id="lbl-stamina">Poisson</span>
+          <div class="stamina-track"><div id="stamina-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boat Navigation Telemetry HUD (Clean Speed + Throttle, Sonar removed!) -->
+    <div id="boat-hud">
+      <div class="telemetry-card">
+        <div class="speed-dial">
+          <div class="speed-value" id="hud-knots">0.0</div>
+          <div class="speed-unit" id="lbl-knots-unit">NŒUDS</div>
+          <div class="speed-kmh" id="hud-kmh">0 km/h</div>
+        </div>
+        <div class="throttle-column">
+          <div class="throttle-label" id="lbl-throttle">GAZ</div>
+          <div class="throttle-track">
+            <div class="throttle-zero-line"></div>
+            <div id="throttle-bar"></div>
+          </div>
+          <div class="throttle-pct" id="hud-throttle-text">STOP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean 4-Slot Hotbar + Permanent Side Sabre [V] -->
+    <div id="inventory-hud" class="hidden">
+      <div class="inv-bar-row">
+        <div class="inv-slots" id="inv-slots"></div>
+        <div class="sabre-side-wrap">
+          <div class="inv-slot sabre-slot" id="sabre-hud-slot">
+            <span class="slot-key">V</span>
+            <span class="slot-icon">🗡️</span>
+            <span class="slot-name" id="lbl-slot-sabre">Sabre</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ultra-Compact 1-Line Mode Hint -->
+    <div id="controls-hud"></div>
+
+    <!-- Modal: Boat Fish Hold -->
+    <div id="hold-modal" class="modal-backdrop hidden">
+      <div class="modal-window">
+        <div class="modal-header">
+          <div>
+            <h2 id="lbl-hold-modal-title">🧊 Entrepôt du Bateau</h2>
+            <p class="modal-subtitle" id="lbl-hold-modal-sub"></p>
+          </div>
+          <button class="modal-close" id="btn-close-hold">✕</button>
+        </div>
+        <div class="modal-body two-col-storage">
+          <div class="storage-col">
+            <div class="col-header">
+              <h3><span id="lbl-hold-pockets">🎒 Poches</span> (<span id="hold-inv-count">0/3</span>)</h3>
+              <button class="action-btn primary-btn" id="btn-deposit-all">Tout déposer →</button>
+            </div>
+            <div id="hold-player-list" class="item-list"></div>
+          </div>
+          <div class="storage-col">
+            <div class="col-header">
+              <h3><span id="lbl-hold-boat">🚢 Cale</span> (<span id="hold-boat-count">0/10</span>)</h3>
+              <span class="hold-val-badge"
+                ><span id="lbl-hold-est">Valeur :</span> <strong id="hold-total-value">0 €</strong></span
+              >
+            </div>
+            <div id="hold-boat-list" class="item-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Island Fish Market -->
+    <div id="market-modal" class="modal-backdrop hidden">
+      <div class="modal-window">
+        <div class="modal-header">
+          <div>
+            <h2 id="lbl-market-title">🏪 La Criée</h2>
+            <p class="modal-subtitle" id="market-dock-status"></p>
+          </div>
+          <button class="modal-close" id="btn-close-market">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="market-summary-bar">
+            <div>
+              <span><span id="lbl-market-pocket-sum">Poches :</span> <strong id="market-inv-summary">0 (0 €)</strong></span>
+              <span class="sep">•</span>
+              <span><span id="lbl-market-hold-sum">Cale :</span> <strong id="market-hold-summary">0 (0 €)</strong></span>
+            </div>
+            <div class="market-actions">
+              <button class="action-btn gold-btn" id="btn-sell-pockets">Vendre poches</button>
+              <button class="action-btn primary-btn" id="btn-sell-all">Tout vendre</button>
+            </div>
+          </div>
+          <div id="market-items-list" class="item-list market-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Escape Menu -->
+    <div id="escape-modal" class="modal-backdrop hidden">
+      <div class="modal-window large-modal">
+        <div class="modal-header">
+          <div>
+            <h2 id="lbl-esc-title">⚓ Menu & Améliorations</h2>
+            <p class="modal-subtitle" id="lbl-esc-sub"></p>
+          </div>
+          <div class="header-right-group">
+            <div class="menu-balance"><span id="lbl-esc-balance">Solde :</span> <strong id="menu-money">0 €</strong></div>
+            <button class="modal-close" id="btn-close-escape">Reprendre [Échap]</button>
+          </div>
+        </div>
+
+        <div class="menu-tabs-bar">
+          <div class="menu-tabs">
+            <button class="tab-btn active" data-tab="quest" id="lbl-tab-quest">🏆 Objectif</button>
+            <button class="tab-btn" data-tab="upgrades" id="lbl-tab-upgrades">🔧 Améliorations</button>
+            <button class="tab-btn" data-tab="crew" id="lbl-tab-crew">👷 Équipage</button>
+            <button class="tab-btn" data-tab="codex" id="lbl-tab-codex">📖 Poissons</button>
+            <button class="tab-btn" data-tab="help" id="lbl-tab-help">🎮 Commandes</button>
+          </div>
+          <div class="sens-control">
+            <label for="slider-sensitivity" id="lbl-sens-label">🖱️ Sensibilité caméra</label>
+            <input type="range" id="slider-sensitivity" min="0.2" max="2.5" step="0.05" value="1.0" />
+            <strong id="val-sensitivity">100%</strong>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <div id="tab-quest" class="tab-pane active">
+            <div id="quest-panel"></div>
+          </div>
+
+          <div id="tab-upgrades" class="tab-pane hidden">
+            <div id="upgrades-grid" class="upgrades-grid"></div>
+          </div>
+
+          <div id="tab-crew" class="tab-pane hidden">
+            <div id="crew-panel"></div>
+          </div>
+
+          <div id="tab-codex" class="tab-pane hidden">
+            <div id="codex-grid" class="codex-grid"></div>
+          </div>
+
+          <div id="tab-help" class="tab-pane hidden">
+            <div class="help-columns" id="help-columns-content"></div>
+            <div class="save-actions-bar">
+              <span id="lbl-reset-note">Sauvegarde automatique active.</span>
+              <button class="action-btn danger-btn" id="btn-reset-save">Réinitialiser</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: NPC Quest Dialogue -->
+    <div id="npc-modal" class="modal-backdrop hidden">
+      <div class="modal-window npc-modal-window">
+        <div class="modal-header">
+          <div>
+            <h2 id="npc-modal-name">🗺️ Le Vieux Barnabé</h2>
+            <p class="modal-subtitle" id="npc-modal-role">Ancien Corsaire & Cartographe</p>
+          </div>
+          <button class="modal-close" id="btn-close-npc">✕</button>
+        </div>
+        <div class="modal-body npc-modal-body">
+          <div class="npc-quest-title" id="npc-quest-title">Carte I</div>
+          <p class="npc-dialogue-box" id="npc-dialogue-text"></p>
+          <div class="npc-actions-row">
+            <button class="action-btn gold-btn" id="btn-npc-action">Accepter</button>
+            <button class="action-btn subtle-btn" id="btn-npc-leave">Fermer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Archipelago Sea Chart [M] -->
+    <div id="map-modal" class="modal-backdrop hidden">
+      <div class="modal-window map-modal-window">
+        <div class="modal-header">
+          <div>
+            <h2 id="lbl-map-title">🗺️ Carte Maritime de l'Archipel</h2>
+            <p class="modal-subtitle" id="lbl-map-legend">❌ Trésor • 🔍 Enquête • ⚙️ Offshore • 🌴 Îles • ⚓ Épaves • 👑 Sanctuaire</p>
+          </div>
+          <button class="modal-close" id="btn-close-map">✕ [M]</button>
+        </div>
+        <div class="modal-body map-modal-body">
+          <canvas id="sea-chart-canvas" width="660" height="660"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
