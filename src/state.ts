@@ -17,6 +17,7 @@ export class GameStateManager {
   public lang: Language = 'fr';
   public mouseSensitivity = 1.0; // 0.2 .. 2.5
   public money = 0;
+  public pirateNecklaces = 0;
   public totalEarned = 0;
   public upgrades: UpgradeLevels = {
     engine: 1,
@@ -75,6 +76,7 @@ export class GameStateManager {
         lang: this.lang,
         mouseSensitivity: this.mouseSensitivity,
         money: this.money,
+        pirateNecklaces: this.pirateNecklaces,
         upgrades: this.upgrades,
         inventory: this.inventory,
         rifleOnDeck: this.rifleOnDeck,
@@ -102,6 +104,7 @@ export class GameStateManager {
         this.mouseSensitivity = Math.min(2.5, Math.max(0.2, parsed.mouseSensitivity));
       }
       if (typeof parsed.money === 'number') this.money = parsed.money;
+      if (typeof parsed.pirateNecklaces === 'number') this.pirateNecklaces = Math.max(0, Math.floor(parsed.pirateNecklaces));
       if (typeof parsed.totalEarned === 'number') this.totalEarned = parsed.totalEarned;
       if (parsed.upgrades) {
         const rawUpg = parsed.upgrades as Partial<UpgradeLevels> & {
@@ -119,7 +122,7 @@ export class GameStateManager {
           luck: rawUpg.luck ?? 1,
           rod: rawUpg.rod ?? 1,
           nets: rawUpg.nets ?? 0,
-          crew: rawUpg.crew ?? 0,
+          crew: Math.min(2, rawUpg.crew ?? 0),
           rifle: migratedRifle
         };
       }
@@ -153,6 +156,7 @@ export class GameStateManager {
     localStorage.removeItem(SAVE_KEY);
     this.lang = keepLang;
     this.money = 0;
+    this.pirateNecklaces = 0;
     this.totalEarned = 0;
     this.upgrades = {
       engine: 1,
@@ -263,6 +267,10 @@ export class GameStateManager {
     return Boolean(this.discoveredSpecies['leviathan_or']);
   }
 
+  public isGoldenLeviathanUnlocked(): boolean {
+    return this.npcQuests.chefStep >= 4;
+  }
+
   public recordPirateDefeated(): void {
     this.piratesDefeated += 1;
     this.notify();
@@ -365,7 +373,8 @@ export class GameStateManager {
     hotspotBonus: number,
     inGoldenSanctuary = false
   ): FishSpecies {
-    if (inGoldenSanctuary) {
+    // Golden Leviathan ONLY spawns inside its secret zone AFTER completing Chef Auguste's 4th quest!
+    if (inGoldenSanctuary && this.isGoldenLeviathanUnlocked()) {
       const leviathan = FISH_CATALOG.find((s) => s.id === 'leviathan_or');
       const bossChance = 0.45 + (this.upgrades.luck - 1) * 0.08;
       if (leviathan && Math.random() < bossChance) {
@@ -584,10 +593,30 @@ export class GameStateManager {
     }
   }
 
-  public addBountyReward(euros: number): void {
-    this.money += euros;
-    this.totalEarned += euros;
+  public addPirateNecklaces(count: number): void {
+    this.pirateNecklaces += count;
     this.notify();
+  }
+
+  public exchangeNecklacePair(): boolean {
+    if (this.pirateNecklaces < 2) return false;
+    this.pirateNecklaces -= 2;
+    this.money += 50;
+    this.totalEarned += 50;
+    this.notify();
+    return true;
+  }
+
+  public exchangeAllNecklacePairs(): { tradedNecklaces: number; earnedEuros: number } {
+    const pairs = Math.floor(this.pirateNecklaces / 2);
+    if (pairs <= 0) return { tradedNecklaces: 0, earnedEuros: 0 };
+    const tradedNecklaces = pairs * 2;
+    const earnedEuros = pairs * 50;
+    this.pirateNecklaces -= tradedNecklaces;
+    this.money += earnedEuros;
+    this.totalEarned += earnedEuros;
+    this.notify();
+    return { tradedNecklaces, earnedEuros };
   }
 
   public updatePassiveSystems(
@@ -614,9 +643,9 @@ export class GameStateManager {
       }
     }
 
-    // 2. Hired Crew Fishermen on deck (fish when boat is stopped or slow-drifting in sea!)
+    // 2. Hired Crew Fishermen on deck (cadence reduced by 33%: 36s for 1 fisherman, 18s for 2 fishermen!)
     if (this.upgrades.crew > 0 && boatSpeedAbs < 3.5 && this.boatHold.length < holdCap) {
-      const crewInterval = Math.max(8, 24 / this.upgrades.crew);
+      const crewInterval = 36 / this.upgrades.crew;
       this.crewTimer += dt;
       if (this.crewTimer >= crewInterval) {
         this.crewTimer = 0;

@@ -194,14 +194,14 @@ const CHEF_ORDERS = [
       '“I need noble deep-water fare! Bring 1 Sea Bass, Cod, or Anglerfish in your pockets for 480 €!”'
   },
   {
-    acceptedIds: ['thon', 'espadon', 'leviathan_or'],
+    acceptedIds: ['thon', 'espadon'],
     reward: 1100,
     titleFr: 'Commande IV : Le Banquet des Capitaines',
     titleEn: 'Order IV: Captains’ Grand Banquet',
     descFr:
-      "« Pour le grand banquet de l'île, j'ai besoin d'un géant des mers : 1 Thon Rouge ou 1 Espadon Impérial en poche ! Récompense : 1 100 € ! »",
+      "« Pour le grand banquet de l'île, j'ai besoin d'un géant des mers : 1 Thon Rouge ou 1 Espadon Impérial en poche ! En échange, je te paierai 1 100 € et te révélerai le secret du Léviathan d'Or ! »",
     descEn:
-      '“For the island’s grand banquet, I need an ocean giant: 1 Bluefin Tuna or Imperial Swordfish in your pockets! Reward: 1,100 €!”'
+      '“For the island’s grand banquet, I need an ocean giant: 1 Bluefin Tuna or Imperial Swordfish in your pockets! I’ll pay 1,100 € AND reveal the secret of the Golden Leviathan!”'
   }
 ];
 
@@ -1395,13 +1395,13 @@ export class WorldQuestManager {
       return {
         npcName,
         npcRole,
-        questTitle: en ? '5-Star Harbor Bistro!' : 'Bistrot Étoilé du Port !',
+        questTitle: en ? '👑 Secret of the Golden Leviathan Revealed!' : "👑 Secret du Léviathan d'Or Révélé !",
         dialogueText: en
-          ? '“Magnifique! Every gourmet dish was a triumph thanks to your legendary catches!”'
-          : '« Magnifique ! Tous mes banquets ont fait salle comble grâce à ta pêche exceptionnelle ! »',
-        primaryBtnLabel: null,
-        canClickPrimary: false,
-        openMapHint: false
+          ? '“Magnifique! As promised, I marked the secret coordinates of the Golden Leviathan on your Sea Chart [M]! No golden glow marks the water—navigate there using only your chart and compass!”'
+          : "« Magnifique ! Comme promis, j'ai inscrit sur ta Carte Maritime [M] la position secrète du légendaire Léviathan d'Or ! Aucun repère visuel ne brille sur l'eau : fie-toi uniquement à ta carte et ta boussole ! »",
+        primaryBtnLabel: en ? '🗺️ View Secret on Map [M]' : '🗺️ Voir sur la Carte [M]',
+        canClickPrimary: true,
+        openMapHint: true
       };
     }
     const order = CHEF_ORDERS[q.chefStep];
@@ -1512,7 +1512,10 @@ export class WorldQuestManager {
       }
     }
 
-    if (id === 'chef' && q.chefStep < CHEF_ORDERS.length) {
+    if (id === 'chef') {
+      if (q.chefStep >= CHEF_ORDERS.length) {
+        return 'open_map';
+      }
       const slotIdx = this.findMatchingChefFishSlot();
       if (slotIdx !== -1) {
         const reward = CHEF_ORDERS[q.chefStep].reward;
@@ -1521,6 +1524,14 @@ export class WorldQuestManager {
         this.state.addQuestReward(reward);
         this.sound.playCashRegister();
         this.syncSitesAndBadges();
+        if (q.chefStep >= CHEF_ORDERS.length) {
+          this.onToast?.(
+            en
+              ? '👑 Chef Auguste marked the Golden Leviathan on your Sea Chart [M]!'
+              : "👑 Le Chef Auguste a marqué l'emplacement secret du Léviathan d'Or sur votre Carte [M] !",
+            'gold'
+          );
+        }
         return 'rewarded';
       }
     }
@@ -1691,7 +1702,10 @@ export class WorldQuestManager {
     ctx.stroke();
     ctx.fillStyle = '#1e293b';
     ctx.font = 'bold 11px Inter, sans-serif';
-    ctx.fillText(en ? '🌴 Emerald Atoll' : "🌴 Île d'Émeraude", emX, emY + 3);
+    ctx.fillText(en ? '🌴 Emerald Atoll' : "🌴 Île d'Émeraude", emX, emY - 3);
+    ctx.fillStyle = '#0c4a6e';
+    ctx.font = 'bold 10.5px Inter, sans-serif';
+    ctx.fillText(en ? '🔧 The Garage' : '🔧 Le Garage', emX, emY + 12);
 
     // 3. Draw Île des Roches Noires / Blackrock Isle (-345, 325, radius 82m)
     const brX = toMapX(this.island.blackrockCenter.x);
@@ -1710,7 +1724,10 @@ export class WorldQuestManager {
     ctx.stroke();
     ctx.fillStyle = '#1e293b';
     ctx.font = 'bold 11px Inter, sans-serif';
-    ctx.fillText(en ? '🏰 Blackrock Isle' : '🏰 Île des Roches Noires', brX, brY + 3);
+    ctx.fillText(en ? '🏰 Blackrock Isle' : '🏰 Île des Roches Noires', brX, brY - 3);
+    ctx.fillStyle = '#7c2d12';
+    ctx.font = 'bold 10.5px Inter, sans-serif';
+    ctx.fillText(en ? '🛡️ Sea Guild' : '🛡️ Guilde de la Mer', brX, brY + 12);
 
     // 4. Offshore Oil Rig "Goliath" (380, 95)
     const rigX = toMapX(380);
@@ -1775,19 +1792,21 @@ export class WorldQuestManager {
       ctx.fillText('📦', cx, cy - 8);
     }
 
-    // Golden Leviathan Sanctuary (0, +235 -> South 180°!)
-    const sancX = toMapX(this.ocean.goldenSanctuaryPos.x);
-    const sancY = toMapY(this.ocean.goldenSanctuaryPos.z);
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.arc(sancX, sancY, Math.max(13, 22 * pxPerMeter), 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#92400e';
-    ctx.font = 'bold 12px Inter, sans-serif';
-    ctx.fillText(en ? '👑 Golden Sanctuary' : '👑 Sanctuaire Doré', sancX, sancY + 26);
+    // Golden Leviathan Secret Location — ONLY revealed on Map [M] after completing Chef Auguste's 4th quest!
+    if (this.state.isGoldenLeviathanUnlocked()) {
+      const sancX = toMapX(this.ocean.goldenSanctuaryPos.x);
+      const sancY = toMapY(this.ocean.goldenSanctuaryPos.z);
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(sancX, sancY, Math.max(13, 22 * pxPerMeter), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText(en ? '👑 Golden Leviathan' : "👑 Léviathan d'Or", sancX, sancY + 26);
+    }
 
     // Active Barnabé Treasure X Marker!
     const q = this.state.npcQuests;

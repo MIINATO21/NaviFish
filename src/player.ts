@@ -218,11 +218,12 @@ export class PlayerController {
 
   public disembarkOntoPier(): void {
     if (!this.onBoat) return;
+    const target = this.island.getNearestPierDisembarkPoint(this.worldPos);
+    if (!target) return;
     this.onBoat = false;
     this.isSwimming = false;
     this.velY = 0;
-    const clampedZ = THREE.MathUtils.clamp(this.worldPos.z, -90, -45.5);
-    this.worldPos.set(0, 1.32, clampedZ);
+    this.worldPos.copy(target);
   }
 
   public canBoardBoatFromOutside(): boolean {
@@ -243,6 +244,20 @@ export class PlayerController {
     const dx = this.worldPos.x - this.island.manorInteractPos.x;
     const dz = this.worldPos.z - this.island.manorInteractPos.z;
     return Math.hypot(dx, dz) < 5.2;
+  }
+
+  public isNearGarage(): boolean {
+    if (this.onBoat) return false;
+    const dx = this.worldPos.x - this.island.garageInteractPos.x;
+    const dz = this.worldPos.z - this.island.garageInteractPos.z;
+    return Math.hypot(dx, dz) < 5.4;
+  }
+
+  public isNearSeaGuild(): boolean {
+    if (this.onBoat) return false;
+    const dx = this.worldPos.x - this.island.guildInteractPos.x;
+    const dz = this.worldPos.z - this.island.guildInteractPos.z;
+    return Math.hypot(dx, dz) < 5.4;
   }
 
   public update(dt: number, time: number, input: InputState, blockMovement: boolean): void {

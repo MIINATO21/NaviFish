@@ -44,6 +44,8 @@ export class IslandWorld {
   public readonly blackrockCenter = new THREE.Vector2(-345, 325);
   public readonly marketInteractPos = new THREE.Vector3(0, 2.5, -101.8);
   public readonly manorInteractPos = new THREE.Vector3(-13.5, 2.5, -99.5);
+  public readonly garageInteractPos = new THREE.Vector3(284.2, 2.5, -305.0);
+  public readonly guildInteractPos = new THREE.Vector3(-278.2, 2.5, 325.0);
   public readonly pierTipPos = new THREE.Vector3(0, 1.28, -44);
 
   private readonly circleColliders: CircleCollider[] = [];
@@ -52,6 +54,8 @@ export class IslandWorld {
   private readonly boatBoxColliders: BoxCollider[] = [];
   private lighthouseHead!: THREE.Group;
   private fishmonger!: FishermanModel;
+  private garageMaster!: FishermanModel;
+  private guildMaster!: FishermanModel;
   private terrainMesh!: THREE.Mesh;
   private readonly allTerrainMeshes: THREE.Mesh[] = [];
   private manorPlotGroup = new THREE.Group();
@@ -76,6 +80,8 @@ export class IslandWorld {
     this.buildSecondaryIslandsTerrainMeshes();
     this.buildHarborPierAndPlaza();
     this.buildFishMarketBuilding();
+    this.buildEmeraldGarageAndPier();
+    this.buildBlackrockGuildAndPier();
     this.buildCaptainsManorSite();
     this.buildShootingRangeTargets();
     this.buildVillageCottagesAndLighthouse();
@@ -186,7 +192,7 @@ export class IslandWorld {
   // Deterministic smooth heightfield across all 3 Archipelago Islands + seabed depth!
   public getTerrainHeight(x: number, z: number): number {
     const hMain = this.getMainIslandHeight(x, z);
-    const hEmerald = this.getSecondaryIslandHeight(
+    let hEmerald = this.getSecondaryIslandHeight(
       x,
       z,
       this.emeraldCenter.x,
@@ -195,7 +201,13 @@ export class IslandWorld {
       14.5,
       1.7
     );
-    const hBlackrock = this.getSecondaryIslandHeight(
+    // Dredged approach channel for Le Garage Pier on West shore of Emerald Atoll (x in [230, 274], z in [-317, -293])
+    if (x >= 230 && x <= 274 && Math.abs(z - -305) < 12) {
+      const chan = 1.0 - Math.abs(z - -305) / 12;
+      hEmerald = Math.min(hEmerald, -4.8 * chan - 1.5);
+    }
+
+    let hBlackrock = this.getSecondaryIslandHeight(
       x,
       z,
       this.blackrockCenter.x,
@@ -204,6 +216,12 @@ export class IslandWorld {
       20.5,
       3.9
     );
+    // Dredged approach channel for Sea Guild Pier on East shore of Blackrock Isle (x in [-268, -222], z in [313, 337])
+    if (x >= -268 && x <= -222 && Math.abs(z - 325) < 12) {
+      const chan = 1.0 - Math.abs(z - 325) / 12;
+      hBlackrock = Math.min(hBlackrock, -4.8 * chan - 1.5);
+    }
+
     return Math.max(hMain, hEmerald, hBlackrock);
   }
 
@@ -214,18 +232,39 @@ export class IslandWorld {
   public getWalkableGroundY(x: number, z: number): number {
     const terrainY = this.getTerrainHeight(x, z);
 
-    // Walkable Wooden Pier & Harbor Ramp
+    // 1. Sainte-Marie Wooden Pier & Harbor Esplanade
     if (x >= this.pierMinX && x <= this.pierMaxX && z >= this.pierMinZ && z <= this.pierMaxZ) {
-      // Gentle ramp from z = -98 (y = 2.45) to z = -88 (y = 1.28)
       if (z < -88.0) {
         const t = (-88.0 - z) / 10.0;
         return Math.max(terrainY, THREE.MathUtils.lerp(this.pierDeckY, 2.45, t));
       }
       return Math.max(terrainY, this.pierDeckY);
     }
-
-    // Harbor Stone Esplanade around Fish Market
     if (Math.abs(x) <= 13.5 && z >= -118.0 && z <= -97.5) {
+      return Math.max(terrainY, 2.48);
+    }
+
+    // 2. Île d'Émeraude — Le Garage Wooden Pier (x: 242..278, z: -307.8..-302.2) & Esplanade (x: 278..298, z: -316..-294)
+    if (z >= -307.8 && z <= -302.2 && x >= 242.0 && x <= 278.0) {
+      if (x > 270.0) {
+        const t = (x - 270.0) / 8.0;
+        return Math.max(terrainY, THREE.MathUtils.lerp(this.pierDeckY, 2.48, t));
+      }
+      return Math.max(terrainY, this.pierDeckY);
+    }
+    if (x >= 278.0 && x <= 298.0 && z >= -316.0 && z <= -294.0) {
+      return Math.max(terrainY, 2.48);
+    }
+
+    // 3. Île des Roches Noires — Guilde Wooden Pier (x: -272..-236, z: 322.2..327.8) & Esplanade (x: -292..-272, z: 314..336)
+    if (z >= 322.2 && z <= 327.8 && x >= -272.0 && x <= -236.0) {
+      if (x < -264.0) {
+        const t = (-264.0 - x) / 8.0;
+        return Math.max(terrainY, THREE.MathUtils.lerp(this.pierDeckY, 2.48, t));
+      }
+      return Math.max(terrainY, this.pierDeckY);
+    }
+    if (x >= -292.0 && x <= -272.0 && z >= 314.0 && z <= 336.0) {
       return Math.max(terrainY, 2.48);
     }
 
@@ -238,12 +277,24 @@ export class IslandWorld {
     return Math.sqrt(dx * dx + dz * dz) < 46;
   }
 
+  public getNearestPierDisembarkPoint(worldPt: THREE.Vector3): THREE.Vector3 | null {
+    // 1. Sainte-Marie Pier
+    if (Math.abs(worldPt.x) < 8.2 && worldPt.z >= this.pierMinZ + 4 && worldPt.z <= this.pierMaxZ + 2.5) {
+      return new THREE.Vector3(0, 1.32, THREE.MathUtils.clamp(worldPt.z, -90, -45.5));
+    }
+    // 2. Emerald Atoll Garage Pier
+    if (Math.abs(worldPt.z - -305.0) < 8.2 && worldPt.x >= 240.0 && worldPt.x <= 275.0) {
+      return new THREE.Vector3(THREE.MathUtils.clamp(worldPt.x, 243.5, 272.0), 1.32, -305.0);
+    }
+    // 3. Blackrock Isle Sea Guild Pier
+    if (Math.abs(worldPt.z - 325.0) < 8.2 && worldPt.x >= -269.0 && worldPt.x <= -234.0) {
+      return new THREE.Vector3(THREE.MathUtils.clamp(worldPt.x, -266.0, -237.5), 1.32, 325.0);
+    }
+    return null;
+  }
+
   public canStepOntoPierFrom(worldPt: THREE.Vector3): boolean {
-    return (
-      Math.abs(worldPt.x) < 8.2 &&
-      worldPt.z >= this.pierMinZ + 4 &&
-      worldPt.z <= this.pierMaxZ + 2.5
-    );
+    return this.getNearestPierDisembarkPoint(worldPt) !== null;
   }
 
   private buildTerrainMesh(): void {
@@ -578,6 +629,238 @@ export class IslandWorld {
       minZ: -113.6,
       maxZ: -103.2
     });
+  }
+
+  private buildEmeraldGarageAndPier(): void {
+    // === LE GARAGE NAVAL (Chantier & Améliorations) on West Coast of Île d'Émeraude (289.8, 2.48, -305) ===
+    const pierWoodTex = createWoodPlankTexture('#855836', '#4a2e18', 2, 10);
+    const pierMat = new THREE.MeshStandardMaterial({ map: pierWoodTex, roughness: 0.82 });
+    const pilingMat = new THREE.MeshStandardMaterial({ color: 0x452c1a, roughness: 0.9 });
+    const stoneTex = createStoneWallTexture();
+    stoneTex.repeat.set(4, 4);
+    const plazaMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.85 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.65, metalness: 0.2 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 });
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.78 });
+    const yellowTrim = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.4 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.85 });
+    const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+
+    // Stone Shipyard Esplanade (x: 278..298, z: -316..-294)
+    const plaza = new THREE.Mesh(new THREE.BoxGeometry(20, 2.6, 22), plazaMat);
+    plaza.position.set(288.0, 1.18, -305.0);
+    plaza.receiveShadow = true;
+    this.group.add(plaza);
+
+    // Sloped Ramp (x: 270..278) & Wooden Pier Deck (x: 242..270) jutting West into lagoon
+    const rampLen = Math.hypot(8.0, 2.48 - this.pierDeckY);
+    const rampAng = Math.atan2(2.48 - this.pierDeckY, 8.0);
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.24, 5.6), pierMat);
+    ramp.position.set(274.0, (2.48 + this.pierDeckY) * 0.5 - 0.1, -305.0);
+    ramp.rotation.z = rampAng;
+    ramp.receiveShadow = true;
+    this.group.add(ramp);
+
+    const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.26, 5.6), pierMat);
+    pierDeck.position.set(256.0, this.pierDeckY - 0.13, -305.0);
+    pierDeck.receiveShadow = true;
+    pierDeck.castShadow = true;
+    this.group.add(pierDeck);
+
+    this.boatBoxColliders.push({ minX: 242.0, maxX: 278.2, minZ: -308.0, maxZ: -302.0 });
+
+    for (let px = 243.5; px <= 270; px += 6.5) {
+      for (const sz of [-2.45, 2.45]) {
+        const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 6.8, 10), pilingMat);
+        piling.position.set(px, -1.5, -305.0 + sz);
+        this.group.add(piling);
+      }
+    }
+
+    // Garage Workshop Building facing West (-X)
+    const garage = new THREE.Group();
+    garage.position.set(291.2, 2.48, -305.0);
+    garage.rotation.y = -Math.PI / 2;
+
+    const hall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 4.6, 7.6), wallMat);
+    hall.position.y = 2.3;
+    hall.castShadow = true;
+    hall.receiveShadow = true;
+    garage.add(hall);
+
+    const roofShape = new THREE.Shape();
+    roofShape.moveTo(-6.3, 0);
+    roofShape.lineTo(0, 2.3);
+    roofShape.lineTo(6.3, 0);
+    roofShape.closePath();
+    const roofMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 8.4, bevelEnabled: false }), roofMat);
+    roofMesh.position.set(0, 4.58, -4.2);
+    roofMesh.castShadow = true;
+    garage.add(roofMesh);
+
+    // Wide Workshop Bay Frame & Warm Interior Glow
+    const bayFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.1, 0.2), yellowTrim);
+    bayFrame.position.set(0, 1.55, 3.82);
+    const bayLight = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 2.75), warmWindowMat);
+    bayLight.position.set(0, 1.5, 3.94);
+    garage.add(bayFrame, bayLight);
+
+    // Big Facade Sign ("LE GARAGE NAVAL — AMÉLIORATIONS & ÉQUIPAGE [E]")
+    const signTex = createSignBannerTexture(
+      'LE GARAGE NAVAL',
+      'AMÉLIORATIONS & ÉQUIPAGE [E]',
+      '#0f172a',
+      '#38bdf8'
+    );
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.6, 1.5),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35 })
+    );
+    signBoard.position.set(0, 4.3, 4.28);
+    garage.add(signBoard);
+
+    // Awning & Mechanic Workbench with Spare Brass Propeller & Oil Drums
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 3.0), yellowTrim);
+    awning.position.set(0, 3.25, 5.2);
+    awning.rotation.x = 0.2;
+    garage.add(awning);
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.0, 1.1), timberMat);
+    bench.position.set(0, 0.5, 5.6);
+    bench.castShadow = true;
+    const propHub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.25, 12), brassMat);
+    propHub.position.set(0.9, 1.14, 5.6);
+    for (let b = 0; b < 3; b++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.04, 0.18), brassMat);
+      blade.rotation.y = (b / 3) * Math.PI * 2;
+      blade.position.set(0.9, 1.16, 5.6);
+      garage.add(blade);
+    }
+    garage.add(bench, propHub);
+
+    for (let d = 0; d < 2; d++) {
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.92, 12), yellowTrim);
+      drum.position.set(-3.6 + d * 0.85, 0.46, 4.8);
+      garage.add(drum);
+    }
+
+    this.garageMaster = new FishermanModel({ role: 'captain' });
+    this.garageMaster.root.position.set(0, 0, 4.7);
+    garage.add(this.garageMaster.root);
+
+    this.group.add(garage);
+    this.playerBoxColliders.push({ minX: 285.2, maxX: 295.5, minZ: -311.0, maxZ: -299.0 });
+  }
+
+  private buildBlackrockGuildAndPier(): void {
+    // === GUILDE DÉFENSEUR DE LA MER on East Coast of Île des Roches Noires (-283.8, 2.48, 325) ===
+    const pierWoodTex = createWoodPlankTexture('#855836', '#4a2e18', 2, 10);
+    const pierMat = new THREE.MeshStandardMaterial({ map: pierWoodTex, roughness: 0.82 });
+    const pilingMat = new THREE.MeshStandardMaterial({ color: 0x452c1a, roughness: 0.9 });
+    const stoneTex = createStoneWallTexture();
+    stoneTex.repeat.set(4, 4);
+    const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.82 });
+    const roofMat = new THREE.MeshStandardMaterial({ map: createRoofTileTexture(), roughness: 0.7 });
+    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6, side: THREE.DoubleSide });
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0x452719, roughness: 0.8 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.85 });
+    const warmWindowMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+
+    // Fortified Guild Stone Esplanade (x: -292..-272, z: 314..336)
+    const plaza = new THREE.Mesh(new THREE.BoxGeometry(20, 2.6, 22), stoneMat);
+    plaza.position.set(-282.0, 1.18, 325.0);
+    plaza.receiveShadow = true;
+    this.group.add(plaza);
+
+    // Sloped Ramp (x: -272..-264) & Wooden Pier Deck (x: -264..-236) jutting East into sea
+    const rampLen = Math.hypot(8.0, 2.48 - this.pierDeckY);
+    const rampAng = Math.atan2(2.48 - this.pierDeckY, 8.0);
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.24, 5.6), pierMat);
+    ramp.position.set(-268.0, (2.48 + this.pierDeckY) * 0.5 - 0.1, 325.0);
+    ramp.rotation.z = -rampAng;
+    ramp.receiveShadow = true;
+    this.group.add(ramp);
+
+    const pierDeck = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.26, 5.6), pierMat);
+    pierDeck.position.set(-250.0, this.pierDeckY - 0.13, 325.0);
+    pierDeck.receiveShadow = true;
+    pierDeck.castShadow = true;
+    this.group.add(pierDeck);
+
+    this.boatBoxColliders.push({ minX: -272.2, maxX: -236.0, minZ: 322.0, maxZ: 328.0 });
+
+    for (let px = -264; px <= -237.5; px += 6.5) {
+      for (const sz of [-2.45, 2.45]) {
+        const piling = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 6.8, 10), pilingMat);
+        piling.position.set(px, -1.5, 325.0 + sz);
+        this.group.add(piling);
+      }
+    }
+
+    // Fortified Guildhall Building facing East (+X)
+    const guild = new THREE.Group();
+    guild.position.set(-285.2, 2.48, 325.0);
+    guild.rotation.y = Math.PI / 2;
+
+    const hall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 4.8, 7.6), stoneMat);
+    hall.position.y = 2.4;
+    hall.castShadow = true;
+    hall.receiveShadow = true;
+    guild.add(hall);
+
+    const roofShape = new THREE.Shape();
+    roofShape.moveTo(-6.3, 0);
+    roofShape.lineTo(0, 2.5);
+    roofShape.lineTo(6.3, 0);
+    roofShape.closePath();
+    const roofMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 8.4, bevelEnabled: false }), roofMat);
+    roofMesh.position.set(0, 4.78, -4.2);
+    roofMesh.castShadow = true;
+    guild.add(roofMesh);
+
+    for (const wx of [-3.5, 3.5]) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.2), warmWindowMat);
+      win.position.set(wx, 2.5, 3.84);
+      guild.add(win);
+    }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.9, 0.18), timberMat);
+    door.position.set(0, 1.45, 3.82);
+    const shieldCrest = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 10, 20), goldMat);
+    shieldCrest.position.set(0, 3.35, 3.9);
+    guild.add(door, shieldCrest);
+
+    // Big Facade Sign ("GUILDE DÉFENSEUR DE LA MER — 2 COLLIERS = 50 € [E]")
+    const signTex = createSignBannerTexture(
+      'GUILDE DÉFENSEUR DE LA MER',
+      '2 COLLIERS PIRATES = 50 € [E]',
+      '#450a0a',
+      '#fbbf24'
+    );
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 1.5),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.35 })
+    );
+    signBoard.position.set(0, 4.45, 4.28);
+    guild.add(signBoard);
+
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.12, 3.0), crimsonMat);
+    awning.position.set(0, 3.25, 5.2);
+    awning.rotation.x = 0.2;
+    guild.add(awning);
+
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.0, 1.1), timberMat);
+    counter.position.set(0, 0.5, 5.6);
+    counter.castShadow = true;
+    const bountyBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.42, 0.5), goldMat);
+    bountyBox.position.set(-0.8, 1.21, 5.6);
+    guild.add(counter, bountyBox);
+
+    this.guildMaster = new FishermanModel({ role: 'crew2' });
+    this.guildMaster.root.position.set(0, 0, 4.7);
+    guild.add(this.guildMaster.root);
+
+    this.group.add(guild);
+    this.playerBoxColliders.push({ minX: -289.5, maxX: -279.2, minZ: 319.0, maxZ: 331.0 });
   }
 
   private buildCaptainsManorSite(): void {
@@ -1079,6 +1362,8 @@ export class IslandWorld {
   public update(time: number, dt = 0.016): void {
     this.lighthouseHead.rotation.y = time * 0.65;
     this.fishmonger.updateFishmongerIdle(dt);
+    this.garageMaster.updateFishmongerIdle(dt);
+    this.guildMaster.updateFishmongerIdle(dt);
 
     // Animate hinged shooting targets knocking down & springing back upright!
     for (const t of this.targets) {

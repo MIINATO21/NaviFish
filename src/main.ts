@@ -231,9 +231,8 @@ class NaviFishGame {
       this.state.damagePlayer(dmg);
     };
 
-    this.pirates.onBountyEarned = (euros) => {
-      this.state.addBountyReward(euros);
-      this.sound.playCashRegister();
+    this.pirates.onCrewDefeatedNecklaces = (count) => {
+      this.state.addPirateNecklaces(count);
     };
 
     this.pirates.onAlert = (kind) => {
@@ -523,6 +522,14 @@ class NaviFishGame {
           this.resetMovementInputs();
           this.safeExitPointerLock();
           this.ui.openMarketModal();
+        } else if (this.player.isNearGarage()) {
+          this.resetMovementInputs();
+          this.safeExitPointerLock();
+          this.ui.openGarageModal();
+        } else if (this.player.isNearSeaGuild()) {
+          this.resetMovementInputs();
+          this.safeExitPointerLock();
+          this.ui.openGuildModal();
         } else if (!this.state.manorBuilt && this.player.isNearManorSite()) {
           this.tryBuildManor();
         } else if (this.player.isNearRifleRack()) {

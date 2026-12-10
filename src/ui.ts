@@ -25,6 +25,7 @@ export class GameUI {
   private readonly hpFillEl = document.getElementById('hud-hp-fill')!;
   private readonly hpTextEl = document.getElementById('hud-hp-text')!;
   private readonly moneyEl = document.getElementById('hud-money')!;
+  private readonly necklacesEl = document.getElementById('hud-necklaces')!;
   private readonly holdCountEl = document.getElementById('hud-hold-count')!;
   private readonly crewPillEl = document.getElementById('hud-crew-pill')!;
   private readonly crewCountEl = document.getElementById('hud-crew-count')!;
@@ -84,6 +85,8 @@ export class GameUI {
   private readonly holdModalEl = document.getElementById('hold-modal')!;
   private readonly marketModalEl = document.getElementById('market-modal')!;
   private readonly escapeModalEl = document.getElementById('escape-modal')!;
+  private readonly garageModalEl = document.getElementById('garage-modal')!;
+  private readonly guildModalEl = document.getElementById('guild-modal')!;
   private readonly npcModalEl = document.getElementById('npc-modal')!;
   private readonly mapModalEl = document.getElementById('map-modal')!;
   private readonly seaChartCanvas = document.getElementById('sea-chart-canvas') as HTMLCanvasElement;
@@ -158,13 +161,23 @@ export class GameUI {
     document.getElementById('lbl-esc-balance')!.textContent = s.escBalance;
     document.getElementById('btn-close-escape')!.textContent = s.escResume;
     document.getElementById('lbl-tab-quest')!.textContent = s.tabQuest;
-    document.getElementById('lbl-tab-upgrades')!.textContent = s.tabUpgrades;
-    document.getElementById('lbl-tab-crew')!.textContent = s.tabCrew;
     document.getElementById('lbl-tab-codex')!.textContent = s.tabCodex;
     document.getElementById('lbl-tab-help')!.textContent = s.tabHelp;
     document.getElementById('lbl-sens-label')!.textContent = s.sensLabel;
     document.getElementById('lbl-reset-note')!.textContent = s.resetNote;
     document.getElementById('btn-reset-save')!.textContent = s.resetBtn;
+
+    // Garage & Guild Modals
+    document.getElementById('lbl-garage-title')!.textContent = s.garageTitle;
+    document.getElementById('lbl-garage-sub')!.textContent = s.garageSub;
+    document.getElementById('lbl-garage-balance')!.textContent = s.escBalance;
+    document.getElementById('lbl-garage-crew-heading')!.textContent = s.garageCrewHeading;
+    document.getElementById('lbl-guild-title')!.textContent = s.guildTitle;
+    document.getElementById('lbl-guild-sub')!.textContent = s.guildSub;
+    document.getElementById('lbl-guild-owned')!.textContent = s.guildOwned;
+    document.getElementById('lbl-guild-rate')!.textContent = s.guildRate;
+    document.getElementById('btn-guild-trade-pair')!.textContent = s.guildTradePair;
+
     document.getElementById('lbl-map-title')!.textContent = s.mapTitle;
     document.getElementById('lbl-map-legend')!.textContent = s.mapLegend;
     document.getElementById('btn-npc-leave')!.textContent = s.npcCloseBtn;
@@ -178,6 +191,8 @@ export class GameUI {
     if (!this.holdModalEl.classList.contains('hidden')) this.renderHoldModal();
     if (!this.marketModalEl.classList.contains('hidden')) this.renderMarketModal();
     if (!this.escapeModalEl.classList.contains('hidden')) this.renderEscapeModal();
+    if (!this.garageModalEl.classList.contains('hidden')) this.renderGarageModal();
+    if (!this.guildModalEl.classList.contains('hidden')) this.renderGuildModal();
     if (!this.npcModalEl.classList.contains('hidden') && this.activeNpcId) this.renderNpcModal(this.activeNpcId);
     if (!this.mapModalEl.classList.contains('hidden')) this.quests.renderSeaChartCanvas(this.seaChartCanvas);
   }
@@ -286,6 +301,34 @@ export class GameUI {
       e.preventDefault();
       this.closeAllModals(true);
     });
+    document.getElementById('btn-close-garage')!.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      this.closeAllModals(true);
+    });
+    document.getElementById('btn-close-guild')!.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      this.closeAllModals(true);
+    });
+
+    document.getElementById('btn-guild-trade-pair')!.addEventListener('click', () => {
+      if (this.state.exchangeNecklacePair()) {
+        this.sound.playCashRegister();
+        this.showToast(
+          this.state.lang === 'en' ? '📿 -2 Necklaces → +50 €!' : '📿 -2 Colliers → +50 € !',
+          'gold'
+        );
+        this.renderGuildModal();
+      }
+    });
+
+    document.getElementById('btn-guild-trade-all')!.addEventListener('click', () => {
+      const res = this.state.exchangeAllNecklacePairs();
+      if (res.tradedNecklaces > 0) {
+        this.sound.playCashRegister();
+        this.showToast(`📿 -${res.tradedNecklaces} → +${res.earnedEuros} € !`, 'gold');
+        this.renderGuildModal();
+      }
+    });
 
     document.getElementById('btn-npc-action')!.addEventListener('click', () => {
       if (!this.activeNpcId) return;
@@ -297,7 +340,15 @@ export class GameUI {
       }
     });
 
-    for (const modal of [this.holdModalEl, this.marketModalEl, this.escapeModalEl, this.npcModalEl, this.mapModalEl]) {
+    for (const modal of [
+      this.holdModalEl,
+      this.marketModalEl,
+      this.escapeModalEl,
+      this.garageModalEl,
+      this.guildModalEl,
+      this.npcModalEl,
+      this.mapModalEl
+    ]) {
       modal.addEventListener('mousedown', (e) => {
         if (e.target === modal) {
           e.preventDefault();
@@ -393,6 +444,8 @@ export class GameUI {
     return (
       !this.holdModalEl.classList.contains('hidden') ||
       !this.marketModalEl.classList.contains('hidden') ||
+      !this.garageModalEl.classList.contains('hidden') ||
+      !this.guildModalEl.classList.contains('hidden') ||
       !this.npcModalEl.classList.contains('hidden')
     );
   }
@@ -406,6 +459,8 @@ export class GameUI {
       !this.holdModalEl.classList.contains('hidden') ||
       !this.marketModalEl.classList.contains('hidden') ||
       !this.escapeModalEl.classList.contains('hidden') ||
+      !this.garageModalEl.classList.contains('hidden') ||
+      !this.guildModalEl.classList.contains('hidden') ||
       !this.npcModalEl.classList.contains('hidden') ||
       !this.mapModalEl.classList.contains('hidden')
     );
@@ -415,12 +470,26 @@ export class GameUI {
     this.holdModalEl.classList.add('hidden');
     this.marketModalEl.classList.add('hidden');
     this.escapeModalEl.classList.add('hidden');
+    this.garageModalEl.classList.add('hidden');
+    this.guildModalEl.classList.add('hidden');
     this.npcModalEl.classList.add('hidden');
     this.mapModalEl.classList.add('hidden');
     this.activeNpcId = null;
     if (resumePointerLock && this.onModalClosedResumeLock) {
       this.onModalClosedResumeLock();
     }
+  }
+
+  public openGarageModal(): void {
+    this.closeAllModals(false);
+    this.renderGarageModal();
+    this.garageModalEl.classList.remove('hidden');
+  }
+
+  public openGuildModal(): void {
+    this.closeAllModals(false);
+    this.renderGuildModal();
+    this.guildModalEl.classList.remove('hidden');
   }
 
   public openNpcModal(id: NpcId): void {
@@ -529,6 +598,7 @@ export class GameUI {
     const s = t(this.state.lang);
     const cap = this.state.getBoatHoldCapacity();
     this.moneyEl.textContent = `${this.state.money} €`;
+    this.necklacesEl.textContent = `${this.state.pirateNecklaces}`;
     this.holdCountEl.textContent = `${this.state.boatHold.length}/${cap}`;
 
     if (this.state.questStage > 8) {
@@ -766,10 +836,41 @@ export class GameUI {
 
     this.renderQuestPanel();
 
-    const upgGrid = document.getElementById('upgrades-grid')!;
+    const codexGrid = document.getElementById('codex-grid')!;
+    codexGrid.innerHTML = FISH_CATALOG.map((sp) => {
+      const disc = this.state.discoveredSpecies[sp.id];
+      const spName = en ? sp.nameEn : sp.name;
+      const spRar = en ? sp.rarityEn : sp.rarity;
+      const isSecretLocked = sp.id === 'leviathan_or' && !this.state.isGoldenLeviathanUnlocked() && !disc;
+      return `
+        <div class="codex-card">
+          <h4 style="color:${disc ? sp.rarityColor : '#64748b'}">${sp.icon} ${disc ? spName : s.codexUnknown}</h4>
+          <div class="codex-meta">
+            <div>${s.codexRarity} <strong style="color:${sp.rarityColor}">${spRar}</strong> • ${s.codexDepth} <strong>${sp.minDepth}m+</strong></div>
+            <div>${s.codexPrice} <strong>${sp.pricePerKg} €/kg</strong></div>
+            ${
+              disc
+                ? `<div style="margin-top:4px;color:#e2e8f0">${s.codexCaught} <strong>${disc.count}</strong> • ${s.codexRecord} <strong>${disc.maxWeight} kg</strong></div>`
+                : isSecretLocked
+                  ? `<div style="margin-top:4px;font-style:italic">${en ? 'Secret known to Chef Auguste' : 'Secret détenu par le Chef Auguste'}</div>`
+                  : `<div style="margin-top:4px;font-style:italic">${s.codexHint.replace('{d}', String(sp.minDepth))}</div>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  private renderGarageModal(): void {
+    const s = t(this.state.lang);
+    const en = this.state.lang === 'en';
+    document.getElementById('garage-money')!.textContent = `${this.state.money} €`;
+
+    const upgGrid = document.getElementById('garage-upgrades-grid')!;
     upgGrid.innerHTML = '';
 
     for (const spec of UPGRADE_SPECS) {
+      if (spec.key === 'crew') continue;
       const lvl = this.state.upgrades[spec.key];
       const nextCost = this.state.getUpgradeNextCost(spec.key);
       const isMax = nextCost === null;
@@ -810,19 +911,34 @@ export class GameUI {
       upgGrid.appendChild(card);
     }
 
-    const crewPanel = document.getElementById('crew-panel')!;
+    // 2 Deckhand Fishermen (Maître d'Équipage removed as requested!)
+    const crewPanel = document.getElementById('garage-crew-panel')!;
     const crewCount = this.state.upgrades.crew;
     const crewCost = this.state.getUpgradeNextCost('crew');
     const sailors = en
       ? [
-          { name: 'Yannick Le Goff', role: 'Portside Deckhand', bonus: 'Fishes automatically when boat slows or anchors.' },
-          { name: 'Loïc Kermadec', role: 'Starboard Deckhand', bonus: 'Doubles passive crew catches into the hold.' },
-          { name: 'Goulven Morvan', role: 'Stern Boatswain', bonus: 'Triples crew catch rate at sea.' }
+          {
+            name: 'Yannick Le Goff',
+            role: 'Portside Deckhand',
+            bonus: 'Fishes automatically (~1 catch / 36s) when boat slows or anchors.'
+          },
+          {
+            name: 'Loïc Kermadec',
+            role: 'Starboard Deckhand',
+            bonus: 'Doubles passive crew catches (~1 catch / 18s) into the hold.'
+          }
         ]
       : [
-          { name: 'Yannick Le Goff', role: 'Matelot Bâbord', bonus: 'Pêche automatiquement à faible allure ou à l’arrêt.' },
-          { name: 'Loïc Kermadec', role: 'Matelot Tribord', bonus: 'Double la cadence des prises en cale.' },
-          { name: 'Goulven Morvan', role: 'Maître d’Équipage', bonus: 'Triple la cadence globale en mer.' }
+          {
+            name: 'Yannick Le Goff',
+            role: 'Matelot Bâbord',
+            bonus: 'Pêche automatiquement (~1 prise / 36s) à faible allure ou à l’arrêt.'
+          },
+          {
+            name: 'Loïc Kermadec',
+            role: 'Matelot Tribord',
+            bonus: 'Double la cadence des prises en cale (~1 prise / 18s).'
+          }
         ];
 
     crewPanel.innerHTML = `
@@ -861,27 +977,21 @@ export class GameUI {
         this.handleBuyUpgrade('crew', en ? 'Deckhand' : 'Marin-Pêcheur')
       );
     }
+  }
 
-    const codexGrid = document.getElementById('codex-grid')!;
-    codexGrid.innerHTML = FISH_CATALOG.map((sp) => {
-      const disc = this.state.discoveredSpecies[sp.id];
-      const spName = en ? sp.nameEn : sp.name;
-      const spRar = en ? sp.rarityEn : sp.rarity;
-      return `
-        <div class="codex-card">
-          <h4 style="color:${disc ? sp.rarityColor : '#64748b'}">${sp.icon} ${disc ? spName : s.codexUnknown}</h4>
-          <div class="codex-meta">
-            <div>${s.codexRarity} <strong style="color:${sp.rarityColor}">${spRar}</strong> • ${s.codexDepth} <strong>${sp.minDepth}m+</strong></div>
-            <div>${s.codexPrice} <strong>${sp.pricePerKg} €/kg</strong></div>
-            ${
-              disc
-                ? `<div style="margin-top:4px;color:#e2e8f0">${s.codexCaught} <strong>${disc.count}</strong> • ${s.codexRecord} <strong>${disc.maxWeight} kg</strong></div>`
-                : `<div style="margin-top:4px;font-style:italic">${s.codexHint.replace('{d}', String(sp.minDepth))}</div>`
-            }
-          </div>
-        </div>
-      `;
-    }).join('');
+  private renderGuildModal(): void {
+    const s = t(this.state.lang);
+    const n = this.state.pirateNecklaces;
+    const pairs = Math.floor(n / 2);
+    const totalEuros = pairs * 50;
+
+    document.getElementById('guild-necklace-count')!.textContent = `${n} 📿`;
+    const pairBtn = document.getElementById('btn-guild-trade-pair') as HTMLButtonElement;
+    const allBtn = document.getElementById('btn-guild-trade-all') as HTMLButtonElement;
+
+    pairBtn.disabled = pairs < 1;
+    allBtn.disabled = pairs < 1;
+    allBtn.textContent = pairs > 0 ? `${s.guildTradeAll} (+${totalEuros} €)` : s.guildTradeAll;
   }
 
   private renderQuestPanel(): void {
@@ -913,7 +1023,12 @@ export class GameUI {
         reward: '+160 €',
         checks: [
           { label: en ? 'Take Carbine from boat rack' : 'Prendre la Carabine sur le pont', ok: hasCarbine },
-          { label: en ? `Buy 2 upgrades (${Math.min(2, upgCount)}/2)` : `Acheter 2 améliorations (${Math.min(2, upgCount)}/2)`, ok: upgCount >= 2 }
+          {
+            label: en
+              ? `Buy 2 upgrades at The Garage — Emerald Atoll (${Math.min(2, upgCount)}/2)`
+              : `Acheter 2 améliorations au Garage — Île d'Émeraude (${Math.min(2, upgCount)}/2)`,
+            ok: upgCount >= 2
+          }
         ]
       },
       {
@@ -975,9 +1090,13 @@ export class GameUI {
         reward: '+2000 € 👑',
         checks: [
           {
-            label: en
-              ? '👑 Catch the Golden Leviathan (Golden Sanctuary South 180° S — Map [M])'
-              : "👑 Pêcher le Léviathan d'Or (Sanctuaire Doré au Sud 180° S — Carte [M])",
+            label: this.state.isGoldenLeviathanUnlocked()
+              ? en
+                ? '👑 Catch the Golden Leviathan (Secret coordinates marked on Map [M])'
+                : "👑 Pêcher le Léviathan d'Or (Position secrète marquée sur votre Carte [M])"
+              : en
+                ? '👑 Catch the Golden Leviathan (Complete all 4 of Chef Auguste’s orders to reveal its secret spot)'
+                : "👑 Pêcher le Léviathan d'Or (Terminez les 4 commandes du Chef Auguste pour révéler sa position)",
             ok: hasLeviathan
           },
           {
@@ -1037,7 +1156,12 @@ export class GameUI {
       }
       this.sound.playCashRegister();
       this.onUpgradesChanged?.();
-      this.renderEscapeModal();
+      if (!this.garageModalEl.classList.contains('hidden')) {
+        this.renderGarageModal();
+      }
+      if (!this.escapeModalEl.classList.contains('hidden')) {
+        this.renderEscapeModal();
+      }
       this.showToast(`✓ ${label}`, 'gold');
     }
   }
@@ -1170,6 +1294,14 @@ export class GameUI {
     } else if (this.player.isNearFishMarket()) {
       this.promptKeyEl.textContent = 'E';
       this.promptTextEl.textContent = s.promptMarket;
+      this.promptEl.classList.remove('hidden');
+    } else if (this.player.isNearGarage()) {
+      this.promptKeyEl.textContent = 'E';
+      this.promptTextEl.textContent = s.promptGarage;
+      this.promptEl.classList.remove('hidden');
+    } else if (this.player.isNearSeaGuild()) {
+      this.promptKeyEl.textContent = 'E';
+      this.promptTextEl.textContent = s.promptGuild;
       this.promptEl.classList.remove('hidden');
     } else if (!this.state.manorBuilt && this.player.isNearManorSite()) {
       this.promptKeyEl.textContent = 'E';

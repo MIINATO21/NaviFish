@@ -126,9 +126,10 @@ export class WorldLandmarkManager {
       const wx = em.x + Math.cos(goldenAngle) * dist;
       const wz = em.y + Math.sin(goldenAngle) * dist;
 
-      // Keep clear of Gazebo summit (2, -4) and Beach Cabin (-16, 18)
+      // Keep clear of Gazebo summit (2, -4), Beach Cabin (-16, 18), and Le Garage Esplanade (288, -305)
       if (Math.hypot(wx - (em.x + 2), wz - (em.y - 4)) < 7.5) continue;
       if (Math.hypot(wx - (em.x - 16), wz - (em.y + 18)) < 8.0) continue;
+      if (wx < 303 && Math.abs(wz - -305) < 15) continue;
 
       const wy = this.island.getTerrainHeight(wx, wz);
       if (wy < 1.05) continue;
@@ -196,6 +197,7 @@ export class WorldLandmarkManager {
       const ang = (i / 8) * Math.PI * 2 + 0.3;
       const rx = em.x + Math.cos(ang) * 58;
       const rz = em.y + Math.sin(ang) * 58;
+      if (rx < 303 && Math.abs(rz - -305) < 15) continue;
       const ry = this.island.getTerrainHeight(rx, rz);
       this.mountWorldGlb(emeraldGroup, 'cliffRock', {
         scale: 3.2 + (i % 3) * 1.1,
@@ -256,9 +258,10 @@ export class WorldLandmarkManager {
       const tx = br.x + Math.cos(goldenAngle) * dist;
       const tz = br.y + Math.sin(goldenAngle) * dist;
 
-      // Keep clear of Watchtower summit (0, 0) and Stone House (+22, -18) and Crags
+      // Keep clear of Watchtower summit (0, 0), Stone House (+22, -18), Crags, and Sea Guild Esplanade (-282, 325)
       if (Math.hypot(tx - twX, tz - twZ) < 8.5) continue;
       if (Math.hypot(tx - bhX, tz - bhZ) < 8.0) continue;
+      if (tx > -298 && Math.abs(tz - 325) < 15) continue;
       if (cragOffsets.some((cg) => Math.hypot(tx - (br.x + cg.dx), tz - (br.y + cg.dz)) < 7.0)) continue;
 
       const ty = this.island.getTerrainHeight(tx, tz);

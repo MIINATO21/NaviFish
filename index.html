@@ -36,6 +36,11 @@
           <span id="hud-money">0 €</span>
         </div>
 
+        <div class="necklace-pill" id="hud-necklace-pill">
+          <span>📿</span>
+          <strong id="hud-necklaces">0</strong>
+        </div>
+
         <div class="hold-pill">
           <span>🧊</span>
           <strong id="hud-hold-count">0/10</strong>
@@ -224,12 +229,12 @@
       </div>
     </div>
 
-    <!-- Escape Menu -->
+    <!-- Escape Menu (Objectives, Fish Codex & Controls — Upgrades moved to Le Garage!) -->
     <div id="escape-modal" class="modal-backdrop hidden">
       <div class="modal-window large-modal">
         <div class="modal-header">
           <div>
-            <h2 id="lbl-esc-title">⚓ Menu & Améliorations</h2>
+            <h2 id="lbl-esc-title">⚓ Menu du Capitaine</h2>
             <p class="modal-subtitle" id="lbl-esc-sub"></p>
           </div>
           <div class="header-right-group">
@@ -241,8 +246,6 @@
         <div class="menu-tabs-bar">
           <div class="menu-tabs">
             <button class="tab-btn active" data-tab="quest" id="lbl-tab-quest">🏆 Objectif</button>
-            <button class="tab-btn" data-tab="upgrades" id="lbl-tab-upgrades">🔧 Améliorations</button>
-            <button class="tab-btn" data-tab="crew" id="lbl-tab-crew">👷 Équipage</button>
             <button class="tab-btn" data-tab="codex" id="lbl-tab-codex">📖 Poissons</button>
             <button class="tab-btn" data-tab="help" id="lbl-tab-help">🎮 Commandes</button>
           </div>
@@ -258,14 +261,6 @@
             <div id="quest-panel"></div>
           </div>
 
-          <div id="tab-upgrades" class="tab-pane hidden">
-            <div id="upgrades-grid" class="upgrades-grid"></div>
-          </div>
-
-          <div id="tab-crew" class="tab-pane hidden">
-            <div id="crew-panel"></div>
-          </div>
-
           <div id="tab-codex" class="tab-pane hidden">
             <div id="codex-grid" class="codex-grid"></div>
           </div>
@@ -275,6 +270,53 @@
             <div class="save-actions-bar">
               <span id="lbl-reset-note">Sauvegarde automatique active.</span>
               <button class="action-btn danger-btn" id="btn-reset-save">Réinitialiser</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Le Garage Naval (Île d'Émeraude — Boat, Fishing, Carbine Upgrades & Crew) -->
+    <div id="garage-modal" class="modal-backdrop hidden">
+      <div class="modal-window large-modal">
+        <div class="modal-header">
+          <div>
+            <h2 id="lbl-garage-title">🔧 Le Garage Naval</h2>
+            <p class="modal-subtitle" id="lbl-garage-sub"></p>
+          </div>
+          <div class="header-right-group">
+            <div class="menu-balance"><span id="lbl-garage-balance">Solde :</span> <strong id="garage-money">0 €</strong></div>
+            <button class="modal-close" id="btn-close-garage">✕</button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div id="garage-upgrades-grid" class="upgrades-grid"></div>
+          <h3 class="garage-section-heading" id="lbl-garage-crew-heading">👷 Équipage de Pêcheurs (Max 2)</h3>
+          <div id="garage-crew-panel"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Guilde Défenseur de la Mer (Île des Roches Noires — Exchange Pirate Necklaces) -->
+    <div id="guild-modal" class="modal-backdrop hidden">
+      <div class="modal-window npc-modal-window">
+        <div class="modal-header">
+          <div>
+            <h2 id="lbl-guild-title">🛡️ Guilde Défenseur de la Mer</h2>
+            <p class="modal-subtitle" id="lbl-guild-sub"></p>
+          </div>
+          <button class="modal-close" id="btn-close-guild">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="guild-exchange-card">
+            <div class="guild-stat-row">
+              <span id="lbl-guild-owned">📿 Colliers de pirates possédés :</span>
+              <strong id="guild-necklace-count">0</strong>
+            </div>
+            <div class="guild-rate-note" id="lbl-guild-rate">Taux officiel de la Guilde : 2 Colliers 📿 = 50 €</div>
+            <div class="guild-actions-row">
+              <button class="action-btn gold-btn" id="btn-guild-trade-pair">Échanger 2 colliers (+50 €)</button>
+              <button class="action-btn primary-btn" id="btn-guild-trade-all">Tout échanger</button>
             </div>
           </div>
         </div>
@@ -308,7 +350,7 @@
         <div class="modal-header">
           <div>
             <h2 id="lbl-map-title">🗺️ Carte Maritime de l'Archipel</h2>
-            <p class="modal-subtitle" id="lbl-map-legend">❌ Trésor • 🔍 Enquête • ⚙️ Offshore • 🌴 Îles • ⚓ Épaves • 👑 Sanctuaire</p>
+            <p class="modal-subtitle" id="lbl-map-legend">❌ Trésor • 🔍 Enquête • ⚙️ Offshore • 🌴 Îles • ⚓ Épaves</p>
           </div>
           <button class="modal-close" id="btn-close-map">✕ [M]</button>
         </div>

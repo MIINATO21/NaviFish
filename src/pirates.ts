@@ -208,7 +208,7 @@ export class PirateManager {
 
   public onAlert: ((kind: 'spawn' | 'boarded' | 'ship_sunk') => void) | null = null;
   public onDamagePlayer: ((dmg: number) => void) | null = null;
-  public onBountyEarned: ((euros: number) => void) | null = null;
+  public onCrewDefeatedNecklaces: ((necklaces: number) => void) | null = null;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -594,7 +594,7 @@ export class PirateManager {
         vessel.sinking = true;
         if (!vessel.bountyAwarded) {
           vessel.bountyAwarded = true;
-          this.onBountyEarned?.(60);
+          this.onCrewDefeatedNecklaces?.(2);
           this.onAlert?.('ship_sunk');
         }
       }

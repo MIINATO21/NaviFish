@@ -81,6 +81,7 @@ body {
 
 .hp-pill,
 .money-pill,
+.necklace-pill,
 .hold-pill,
 .crew-pill {
   background: var(--bg-glass);
@@ -93,6 +94,16 @@ body {
   align-items: center;
   gap: 7px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+.necklace-pill {
+  border-color: rgba(249, 115, 22, 0.48);
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.necklace-pill strong {
+  color: #fdba74;
 }
 
 .hp-pill {
@@ -1471,4 +1482,51 @@ kbd {
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   border: 2px solid rgba(251, 191, 36, 0.35);
+}
+
+.garage-section-heading {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  color: var(--accent-teal);
+  margin: 22px 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.guild-exchange-card {
+  background: rgba(15, 29, 46, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guild-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+}
+
+.guild-stat-row strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: #fdba74;
+}
+
+.guild-rate-note {
+  font-size: 13px;
+  color: var(--accent-gold);
+  background: rgba(251, 191, 36, 0.1);
+  padding: 9px 12px;
+  border-radius: 9px;
+}
+
+.guild-actions-row {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 4px;
 }

@@ -69,6 +69,7 @@ export interface SaveData {
   lang?: Language;
   mouseSensitivity?: number;
   money: number;
+  pirateNecklaces?: number;
   upgrades: UpgradeLevels;
   inventory: InventorySlot[];
   rifleOnDeck?: boolean;
@@ -279,8 +280,10 @@ export const FISH_CATALOG: FishSpecies[] = [
     bellyColor: 0xfef9c3,
     finColor: 0xf59e0b,
     elongated: 2.2,
-    description: 'Créature royale étincelante qui ne règne que dans le Sanctuaire Doré loin au nord.',
-    descriptionEn: 'Radiant royal sea legend dwelling only in the Golden Sanctuary far to the north.'
+    description:
+      'Créature royale mythique introuvable à l’œil nu, dont les coordonnées secrètes ne sont connues que du Chef Auguste.',
+    descriptionEn:
+      'Mythic royal sea legend invisible from the surface, whose secret coordinates are known only to Chef Auguste.'
   }
 ];
 
@@ -319,7 +322,7 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
     maxLevel: 6,
     description: 'Augmente la vitesse de croisière en nœuds, le couple et la réactivité du gouvernail.',
     descriptionEn: 'Increases cruising speed in knots, torque, and rudder responsiveness.',
-    costs: [90, 210, 440, 850, 1550],
+    costs: [180, 420, 880, 1700, 3100],
     statFormatter: (lvl, lang) =>
       lang === 'en'
         ? `Max speed: ${(10 + (lvl - 1) * 3.2).toFixed(1)} knots`
@@ -334,7 +337,7 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
     maxLevel: 6,
     description: 'Agrandit la cale à poissons du bateau pour stocker davantage de prises en mer.',
     descriptionEn: 'Expands the boat’s refrigerated hold to store more fish at sea.',
-    costs: [75, 180, 380, 760, 1400],
+    costs: [150, 360, 760, 1520, 2800],
     statFormatter: (lvl, lang) =>
       lang === 'en' ? `Hold capacity: ${getHoldCapacity(lvl)} fish` : `Capacité cale : ${getHoldCapacity(lvl)} poissons`
   },
@@ -347,7 +350,7 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
     maxLevel: 6,
     description: 'Améliore la portée de lancer, la solidité du fil et la puissance du moulinet.',
     descriptionEn: 'Improves cast distance, line strength, and reel pulling power.',
-    costs: [80, 195, 420, 820, 1500],
+    costs: [160, 390, 840, 1640, 3000],
     statFormatter: (lvl, lang) =>
       lang === 'en'
         ? `Line power: +${(lvl - 1) * 24}% • Range: ${18 + (lvl - 1) * 4}m`
@@ -362,7 +365,7 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
     maxLevel: 6,
     description: 'Attire les poissons plus vite et augmente fortement les chances d’espèces rares.',
     descriptionEn: 'Attracts fish faster and greatly boosts rare species odds.',
-    costs: [100, 240, 500, 960, 1750],
+    costs: [200, 480, 1000, 1920, 3500],
     statFormatter: (lvl, lang) =>
       lang === 'en'
         ? `Rare luck: +${(lvl - 1) * 22}% • Bite speed: +${(lvl - 1) * 12}%`
@@ -377,7 +380,7 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
     maxLevel: 5,
     description: 'Déploie des tangons et filets sur le bateau qui capturent passivement des poissons en mer.',
     descriptionEn: 'Deploys outriggers and nets on the boat that passively catch fish while sailing.',
-    costs: [160, 340, 680, 1250, 2200],
+    costs: [320, 680, 1360, 2500, 4400],
     statFormatter: (lvl, lang) =>
       lvl === 0
         ? lang === 'en'
@@ -393,18 +396,18 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
     titleEn: 'Hire Deck Fishermen',
     icon: '👷',
     minLevel: 0,
-    maxLevel: 3,
-    description: 'Recrute des marins-pêcheurs à bord qui pêchent à la canne et remplissent l’entrepôt.',
-    descriptionEn: 'Recruits deckhand fishermen who angle automatically and fill the hold.',
-    costs: [260, 650, 1450],
+    maxLevel: 2,
+    description: 'Recrute jusqu’à 2 marins-pêcheurs à bord qui pêchent à la canne et remplissent l’entrepôt.',
+    descriptionEn: 'Recruits up to 2 deckhand fishermen who angle automatically and fill the hold.',
+    costs: [520, 1300],
     statFormatter: (lvl, lang) =>
       lvl === 0
         ? lang === 'en'
           ? 'No crew hired (Solo aboard)'
           : 'Aucun marin recruté (Seul à bord)'
         : lang === 'en'
-          ? `${lvl} active fisherman${lvl > 1 ? 's' : ''} on deck`
-          : `${lvl} pêcheur${lvl > 1 ? 's' : ''} actif${lvl > 1 ? 's' : ''} sur le pont`
+          ? `${lvl}/2 active fisherman${lvl > 1 ? 's' : ''} (~1 catch / ${Math.round(36 / lvl)}s)`
+          : `${lvl}/2 pêcheur${lvl > 1 ? 's' : ''} actif${lvl > 1 ? 's' : ''} (~1 prise / ${Math.round(36 / lvl)}s)`
   },
   {
     key: 'rifle',
@@ -417,7 +420,7 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
       'Niv. 1 : Rechargement -25 % • Niv. 2 : Zoom de visée +50 % • Niv. 3 : +1 Munition chargée (2 / ∞).',
     descriptionEn:
       'Lv. 1: -25% Reload time • Lv. 2: +50% Sight zoom • Lv. 3: +1 Loaded ammo (2 / ∞).',
-    costs: [220, 280, 360],
+    costs: [440, 560, 720],
     statFormatter: (lvl, lang) => {
       if (lang === 'en') {
         if (lvl === 0) return 'Next (Lv. 1): -25% Reload time (1.42s → 1.07s)';

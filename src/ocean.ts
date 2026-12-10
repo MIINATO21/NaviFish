@@ -38,8 +38,6 @@ export class OceanEnvironment {
   public readonly sunDirection = new THREE.Vector3(0.55, 0.48, -0.68).normalize();
   public readonly hotspots: FishingHotspot[] = [];
   public readonly goldenSanctuaryPos = new THREE.Vector3(0, 0, 235);
-  private goldenSanctuaryRing!: THREE.Mesh;
-  private goldenBeam!: THREE.Mesh;
 
   constructor(scene: THREE.Scene) {
     // Stationary 2200x2200 high-density ocean mesh: NEVER snaps or jumps when moving!
@@ -392,40 +390,6 @@ export class OceanEnvironment {
         splashRing
       });
     });
-
-    // Build the Legendary GOLDEN LEVIATHAN SANCTUARY far North (0, 0, +235)!
-    const goldGroup = new THREE.Group();
-    goldGroup.position.copy(this.goldenSanctuaryPos);
-
-    this.goldenSanctuaryRing = new THREE.Mesh(
-      new THREE.RingGeometry(7.0, 14.5, 36),
-      new THREE.MeshBasicMaterial({
-        color: 0xfde047,
-        transparent: true,
-        opacity: 0.65,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -3
-      })
-    );
-    this.goldenSanctuaryRing.rotation.x = -Math.PI / 2;
-    goldGroup.add(this.goldenSanctuaryRing);
-
-    // Subtle vertical shimmering golden aura column visible from afar at sea!
-    this.goldenBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.2, 6.5, 42, 20, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: 0xfbbf24,
-        transparent: true,
-        opacity: 0.13,
-        side: THREE.DoubleSide,
-        depthWrite: false
-      })
-    );
-    this.goldenBeam.position.y = 20;
-    goldGroup.add(this.goldenBeam);
-    scene.add(goldGroup);
   }
 
   public isInsideGoldenSanctuary(x: number, z: number): boolean {
@@ -508,13 +472,6 @@ export class OceanEnvironment {
     this.oceanMaterial.uniforms.uBoatRot.value.set(Math.cos(-boatHeading), Math.sin(-boatHeading));
 
     this.skyGroup.position.set(cameraPos.x, 0, cameraPos.z);
-
-    // Animate Golden Sanctuary ring
-    const gWave = this.getWaveSample(this.goldenSanctuaryPos.x, this.goldenSanctuaryPos.z, time);
-    this.goldenSanctuaryRing.position.y = gWave.height + 0.22;
-    const gPulse = 0.9 + Math.sin(time * 2.6) * 0.14;
-    this.goldenSanctuaryRing.scale.set(gPulse, gPulse, 1);
-    this.goldenBeam.rotation.y = time * 0.4;
 
     for (const hs of this.hotspots) {
       const wave = this.getWaveSample(hs.position.x, hs.position.z, time);
